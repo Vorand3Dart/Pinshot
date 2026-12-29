@@ -14,8 +14,11 @@ impl App {
         if id == SETTINGS {
             return self.settings();
         }
+        if id == HOTKEYS {
+            return self.hotkeys();
+        }
         if id == HELP {
-            let msg=format!("Снимок — {} или левый клик в трее.\nCtrl + выделение — сразу скопировать, Alt — сохранить.\nCtrl + A — все экраны. Стрелки — сдвиг, Shift — размер.\n\nP — выноска, V — перемещение, A — стрелка, L — линия\nC — новое выделение. За плашку с размерами можно двигать рамку.\nB — карандаш, H — маркер, R — рамка, O — эллипс\nT — надпись, X — скрыть область. Колесо — масштаб.\nСредняя кнопка — сдвиг. Ctrl + 0 — исходный вид.\n\nТочка и поле двигаются отдельно. Клик по полю — правка.\nEnter — готово, Shift + Enter — новая строка.\nCtrl + C — снимок, Ctrl + Shift + C — текст с координатами.\nCtrl + S — PNG, Ctrl + Shift + S — сохранить как…\nCtrl + Z / Y — отменить / повторить, Del — удалить.\nEsc — отменить. Правый клик на отметке — меню.",self.hot);
+            let msg = self.prefs.keys.help(&self.active.title());
             unsafe {
                 MessageBoxW(
                     self.hwnd,
@@ -98,14 +101,14 @@ impl App {
                 (PAIR, "Сохранить PNG и Markdown"),
                 (PROJECT, "Сохранить проект с исходником…"),
                 (0, ""),
-                (SAVE, "Быстро сохранить PNG\tCtrl+S"),
-                (PRINT, "Печать…\tCtrl+P"),
-                (UPLOAD, "Ссылка на час…\tCtrl+D"),
-                (PHOTOPEA, "Открыть Photopea…\tCtrl+E"),
+                (SAVE, "Быстро сохранить PNG"),
+                (PRINT, "Печать…"),
+                (UPLOAD, "Ссылка на час…"),
+                (PHOTOPEA, "Открыть Photopea…"),
                 (SEARCH, "Поиск похожих в Google…"),
                 (0, ""),
-                (FIT, "Сбросить масштаб\tCtrl+0"),
-                (HELP, "Клавиши\tF1"),
+                (FIT, "Сбросить масштаб"),
+                (HELP, "Клавиши"),
             ]);
             return self.command(chosen);
         }

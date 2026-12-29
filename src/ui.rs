@@ -34,6 +34,7 @@ pub const SEARCH: u32 = 40;
 pub const FOLDER: u32 = 41;
 pub const CUSTOM_COLOR: u32 = 43;
 pub const SETTINGS: u32 = 44;
+pub const HOTKEYS: u32 = 48;
 pub const COLOR0: u32 = 50;
 pub const WEIGHT0: u32 = 60;
 pub const THICK: [i32; 6] = [2, 4, 6, 9, 12, 16];
@@ -68,6 +69,7 @@ impl Layout {
     }
 }
 pub struct Editor {
+    pub keys: hotkeys::Bindings,
     pub doc: Doc,
     pub tool: Tool,
     pub selected: Option<usize>,
@@ -97,6 +99,7 @@ impl Editor {
         Self {
             doc,
             tool: Pin,
+            keys: hotkeys::Bindings::default(),
             selected: None,
             draft: None,
             color: GOLD,
@@ -450,25 +453,13 @@ fn action_icon(d: &Draw, id: u32, p: P, c: u32) {
         _ => (),
     }
 }
-pub fn hint(id: u32) -> String {
-    if let Some((_, key, label)) = id
-        .checked_sub(TOOLS_START)
-        .and_then(|i| TOOLS.get(i as usize))
-    {
-        return format!("{}   {}", label, *key as char);
-    }
+fn hint(id: u32, keys: &hotkeys::Bindings) -> String {
     match id {
-        SAVE_AS => "Сохранить как…   Ctrl + Shift + S",
-        COPY => "Копировать снимок   Ctrl + C",
-        NOTES => "Текст с координатами   Ctrl + Shift + C",
-        UPLOAD => "Временная ссылка   Ctrl + D",
         MORE => "Другие действия",
         CANCEL => "Закрыть   Esc",
-        UNDO => "Отменить   Ctrl + Z",
-        REDO => "Повторить   Ctrl + Y",
         WIDTH => "Толщина линии",
         PALETTE => "Цвет",
-        _ => "",
+        _ => return keys.hint(id),
     }
     .into()
 }
@@ -777,7 +768,7 @@ pub fn render(
             GOLD,
         );
     } else if peek && hover != 0 {
-        let msg = hint(hover);
+        let msg = hint(hover, &e.keys);
         if !msg.is_empty() {
             let width = (msg.chars().count() as i32 * 8 + 25).max(80);
             let tip = R::new(

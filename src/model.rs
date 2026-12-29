@@ -143,7 +143,7 @@ pub const TOOLS: [(Tool, u8, &str); 11] = [
     (Oval, b'O', "Эллипс"),
     (Text, b'T', "Текст"),
     (Cover, b'X', "Скрыть участок"),
-    (Crop, b'C', "Обрезать"),
+    (Crop, b'C', "Выделить заново"),
 ];
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]

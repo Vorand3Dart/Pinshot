@@ -39,12 +39,34 @@ BEGIN
     CONTROL "Показывать подсказку при ручном запуске", 213, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 13, 61, 260, 13
     CONTROL "Показывать текст выносок на снимке", 214, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 13, 79, 260, 13
     CONTROL "Прокручивать снимок у края при рисовании стрелок и линий", 215, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 13, 97, 277, 13
-    LTEXT "Папка для снимков   ·   Ctrl + S", -1, 13, 121, 255, 12
+    LTEXT "Папка для снимков", -1, 13, 121, 255, 12
     EDITTEXT 216, 13, 135, 206, 16, ES_AUTOHSCROLL | ES_READONLY
     PUSHBUTTON "Выбрать…", 217, 224, 134, 58, 18
     PUSHBUTTON "По умолчанию", 218, 12, 156, 82, 15
     CONTROL "", -1, "Static", SS_ETCHEDHORZ, 0, 177, 295, 1
-    PUSHBUTTON "GitHub", 219, 12, 185, 52, 18
+    PUSHBUTTON "GitHub", 219, 12, 185, 40, 18
+    PUSHBUTTON "Горячие клавиши…", 220, 56, 185, 92, 18
     DEFPUSHBUTTON "Сохранить", IDOK, 153, 185, 65, 18
     PUSHBUTTON "Отмена", IDCANCEL, 223, 185, 60, 18
+END
+203 DIALOGEX 0, 0, 316, 270
+STYLE DS_SETFONT | DS_CENTER | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Pinshot  ·  Горячие клавиши"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT "Действие", -1, 14, 10, 147, 12
+    LTEXT "Сочетание", -1, 176, 10, 120, 12
+    LISTBOX 230, 12, 24, 292, 134, LBS_NOTIFY | LBS_USETABSTOPS | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP | WS_BORDER
+    PUSHBUTTON "Нажать клавиши…", 231, 12, 165, 93, 18
+    CONTROL "Ctrl", 232, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 112, 167, 32, 14
+    CONTROL "Alt", 233, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 146, 167, 29, 14
+    CONTROL "Shift", 234, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 178, 167, 35, 14
+    COMBOBOX 235, 217, 166, 87, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "", 236, 13, 190, 291, 26, SS_NOPREFIX
+    PUSHBUTTON "Убрать", 237, 12, 215, 51, 16
+    PUSHBUTTON "Вернуть исходное", 238, 68, 215, 96, 16
+    CONTROL "", -1, "Static", SS_ETCHEDHORZ, 0, 238, 316, 1
+    PUSHBUTTON "Сбросить все", 239, 12, 244, 78, 18
+    DEFPUSHBUTTON "Сохранить", IDOK, 166, 244, 67, 18
+    PUSHBUTTON "Отмена", IDCANCEL, 238, 244, 66, 18
 END

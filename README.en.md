@@ -33,6 +33,12 @@ Right-click the tray icon and choose **Настройки**. Check **Запус�
 
 If another app owns Print Screen, try **Ctrl + Shift + 2** or click the tray icon.
 
+## Customize shortcuts
+
+Right-click the tray icon and choose **Горячие клавиши…**. Double-click an action, press the new shortcut, then choose **Сохранить** to apply it immediately. You can also pick a key from the dropdown and check **Ctrl**, **Alt** or **Shift**. This works for Print Screen even when Windows intercepts it.
+
+The first two entries capture the screen system-wide. The rest apply in the editor. **Убрать** clears a shortcut, **Вернуть исходное** restores one default and **Сбросить все** restores all defaults. Esc, Enter, Shift+Enter, the space bar and arrow keys keep their original functions.
+
 ## Sharing and privacy
 
 Capture, annotation, clipboard and saving work locally. Project files (`.pinshot`) keep the original crop, including pixels under masks. Share a flattened PNG when hiding sensitive content.

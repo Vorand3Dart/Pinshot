@@ -23,6 +23,7 @@ const PATH: i32 = 216;
 #[serde(default)]
 pub struct Preferences {
     pub folder: Option<PathBuf>,
+    pub keys: hotkeys::Bindings,
     pub inline: bool,
     pub auto_pan: bool,
     pub welcome: bool,
@@ -31,6 +32,7 @@ impl Default for Preferences {
     fn default() -> Self {
         Self {
             folder: None,
+            keys: hotkeys::Bindings::default(),
             inline: true,
             auto_pan: true,
             welcome: true,
@@ -42,11 +44,15 @@ impl Preferences {
         if cfg!(test) {
             return Self::default();
         }
-        read(PREFS, "Settings")
+        let mut prefs: Self = read(PREFS, "Settings")
             .ok()
             .flatten()
             .and_then(|raw| serde_json::from_str(&raw).ok())
-            .unwrap_or_default()
+            .unwrap_or_default();
+        if prefs.keys.validate().is_err() {
+            prefs.keys = hotkeys::Bindings::default();
+        }
+        prefs
     }
 }
 
@@ -129,17 +135,31 @@ pub fn remove_own_startup() -> Res {
 
 struct Dialog {
     prefs: Preferences,
-    hot: String,
+    saved: hotkeys::Bindings,
+    active: hotkeys::Active,
+    owner: HWND,
     startup: Option<String>,
 }
 impl Dialog {
-    fn save(&self, checked: bool) -> Res {
-        let json = serde_json::to_string(&self.prefs).map_err(|e| e.to_string())?;
+    fn save(&mut self, checked: bool) -> Res {
+        let Dialog {
+            prefs,
+            saved,
+            active,
+            owner,
+            startup,
+        } = self;
+        active.apply(*owner, saved, &prefs.keys, || {
+            Self::persist(prefs, startup, checked)
+        })
+    }
+    fn persist(prefs: &Preferences, startup: &Option<String>, checked: bool) -> Res {
+        let json = serde_json::to_string(prefs).map_err(|e| e.to_string())?;
         let old = read(PREFS, "Settings")?;
         write(PREFS, "Settings", Some(&json))?;
-        if checked != self.startup.is_some() {
+        if checked != startup.is_some() {
             let result = (|| {
-                if read(RUN, "Pinshot")? != self.startup {
+                if read(RUN, "Pinshot")? != *startup {
                     return Err("Автозапуск изменился. Откройте настройки ещё раз.".into());
                 }
                 let exe = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -190,11 +210,13 @@ unsafe extern "system" fn dialog(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
             210,
             wide(concat!("Pinshot   ", env!("CARGO_PKG_VERSION"))).as_ptr(),
         );
-        SetDlgItemTextW(
-            hwnd,
-            211,
-            wide(&format!("Сделать снимок   ·   {}", state.hot)).as_ptr(),
-        );
+        let summary = state.active.summary(&state.saved);
+        let summary = if summary.is_empty() {
+            state.active.title()
+        } else {
+            summary
+        };
+        SetDlgItemTextW(hwnd, 211, wide(&summary).as_ptr());
         for (id, value) in [
             (STARTUP, state.startup.is_some()),
             (WELCOME, state.prefs.welcome),
@@ -242,6 +264,22 @@ unsafe extern "system" fn dialog(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
             }
             show_path(hwnd, &(*state).prefs);
         }
+        220 => {
+            let s = &mut *state;
+            let result =
+                hotkeys::configure(hwnd, s.prefs.keys.clone(), s.active.clone(), true, |keys| {
+                    s.prefs.keys = keys.clone();
+                    SetDlgItemTextW(
+                        hwnd,
+                        211,
+                        wide("Клавиши изменены. Нажмите «Сохранить».").as_ptr(),
+                    );
+                    Ok(())
+                });
+            if let Err(e) = result {
+                error(hwnd, &e);
+            }
+        }
         219 => {
             if let Err(e) =
                 files::open_external(concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/latest"))
@@ -255,13 +293,46 @@ unsafe extern "system" fn dialog(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
 }
 
 impl App {
+    fn refresh_hotkeys(&mut self) {
+        fill(
+            &mut self.tray.szTip,
+            &format!("Pinshot  ·  {}", self.active.title()),
+        );
+        unsafe {
+            Shell_NotifyIconW(NIM_MODIFY, &self.tray);
+        }
+    }
+    pub fn hotkeys(&mut self) -> Res {
+        if self.editor.is_some() {
+            return Ok(());
+        }
+        hotkeys::configure(
+            self.hwnd,
+            self.prefs.keys.clone(),
+            self.active.clone(),
+            false,
+            |keys| {
+                let mut prefs = self.prefs.clone();
+                prefs.keys = keys.clone();
+                self.active.apply(self.hwnd, &self.prefs.keys, keys, || {
+                    let json = serde_json::to_string(&prefs).map_err(|e| e.to_string())?;
+                    write(PREFS, "Settings", Some(&json))
+                })?;
+                self.prefs = prefs;
+                self.refresh_hotkeys();
+                Ok(())
+            },
+        )
+    }
     pub fn settings(&mut self) -> Res {
         if self.editor.is_some() {
             return Ok(());
         }
         let mut state = Dialog {
             prefs: self.prefs.clone(),
-            hot: self.hot.clone(),
+            saved: self.prefs.keys.clone(),
+            active: self.active.clone(),
+            owner: self.hwnd,
             startup: read(RUN, "Pinshot")?,
         };
         let result = unsafe {
@@ -283,6 +354,8 @@ impl App {
         }
         if result == 1 {
             self.prefs = state.prefs;
+            self.active = state.active;
+            self.refresh_hotkeys();
             self.folder = self.prefs.folder.clone().unwrap_or_else(files::folder);
         }
         Ok(())
@@ -293,7 +366,9 @@ impl App {
 pub fn check_dialog_resource(owner: HWND) {
     let mut state = Dialog {
         prefs: Preferences::default(),
-        hot: "Print Screen".into(),
+        saved: hotkeys::Bindings::default(),
+        active: hotkeys::Active::default(),
+        owner,
         startup: Some("test".into()),
     };
     unsafe {

@@ -326,6 +326,7 @@ fn private_desktop() {
         );
         let mut app = App::new().unwrap();
         settings::check_dialog_resource(app.hwnd);
+        let custom_keys = hotkeys::check_resource(app.hwnd);
         app.folder = output("actions");
         app.ensure_engine().unwrap();
         let area = R::new(0, 0, 1200, 774);
@@ -445,13 +446,44 @@ fn private_desktop() {
         key(&mut app, VK_ESCAPE, &[]);
         assert_eq!(region(&app), R::new(110, 120, 930, 520));
         assert!(app.drag.is_none());
-        key(&mut app, b'P' as u16, &[]);
+        app.prefs.keys = custom_keys;
+        key(&mut app, VK_V, &[]);
+        assert!(!app
+            .event(&MSG {
+                message: WM_KEYDOWN,
+                hwnd: app.hwnd,
+                wParam: VK_P as usize,
+                ..Default::default()
+            })
+            .unwrap());
+        assert_eq!(app.editor.as_ref().unwrap().tool, Tool::Select);
+        key(&mut app, VK_Q, &[]);
+        assert_eq!(app.editor.as_ref().unwrap().tool, Tool::Pin);
         click(&mut app, pt(308, 433));
         assert_eq!(GetFocus(), app.edit);
         assert_ne!(
             SetWindowTextW(app.edit, wide("Изменить отступ").as_ptr()),
             0
         );
+        for (k, mods) in [
+            (VK_Q, vec![]),
+            (VK_C, vec![VK_CONTROL]),
+            (VK_V, vec![VK_CONTROL]),
+            (VK_RETURN, vec![VK_SHIFT]),
+        ] {
+            SendMessageW(app.edit, EM_SETSEL, 0, -1);
+            MODIFIERS.set(mods);
+            assert!(!app
+                .event(&MSG {
+                    message: WM_KEYDOWN,
+                    hwnd: app.edit,
+                    wParam: k as usize,
+                    ..Default::default()
+                })
+                .unwrap());
+        }
+        MODIFIERS.set(vec![]);
+        app.prefs.keys = hotkeys::Bindings::default();
         let handle = app.layout.note.origin() + pt(21, 21);
         let pos = app.layout.cards[0].rect.origin();
         down(&mut app, handle);

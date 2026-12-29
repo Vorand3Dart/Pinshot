@@ -56,7 +56,7 @@ impl App {
         if own {
             match m {
                 WM_HOTKEY => {
-                    if self.editor.is_none() {
+                    if self.editor.is_none() && self.active.matches(w, l) {
                         self.capture()?
                     }
                     return Ok(true);
@@ -112,7 +112,14 @@ impl App {
         if self.editor.is_none() {
             return Ok(false);
         }
-        if (own || msg.hwnd == self.edit) && matches!(m, WM_KEYDOWN | WM_SYSKEYDOWN) {
+        // Print Screen may only send a key-up. Dispatch it just once,
+        // and only when it has been reassigned to an editor command.
+        let key_event = if w == VK_SNAPSHOT as usize {
+            matches!(m, WM_KEYUP | WM_SYSKEYUP)
+        } else {
+            matches!(m, WM_KEYDOWN | WM_SYSKEYDOWN)
+        };
+        if (own || msg.hwnd == self.edit) && key_event {
             return self.key(w as u16, l);
         }
         if !own {
@@ -163,54 +170,30 @@ impl App {
         if self.drag.is_some() {
             return Ok(true);
         }
+        let chord = hotkeys::Chord::current(k);
+        let mut cmd = self.prefs.keys.command(chord).unwrap_or(0);
         if edit {
             if k == VK_RETURN && !shift {
                 self.command(COMMIT)?;
                 return Ok(true);
             }
-            if !ctrl {
+            if !chord.in_text(cmd) {
                 return Ok(false);
             }
-            if k == b'C' as u16 && !shift {
+            if k == VK_C && !shift {
                 let range = unsafe { SendMessageW(self.edit, EM_GETSEL, 0, 0) } as u32;
                 if (range & 65535) != (range >> 16) {
                     return Ok(false);
                 }
             }
-            if !b"CSDP".contains(&(k as u8)) {
-                return Ok(false);
-            }
         }
-        if k == VK_F1 {
-            self.command(HELP)?;
+        let e = self.editor.as_mut().unwrap();
+        if cmd == hotkeys::SELECT_ALL {
+            e.resize(R::new(0, 0, e.source.w, e.source.h))?;
+            self.paint()?;
             return Ok(true);
         }
-        let mut cmd = 0;
-        let e = self.editor.as_mut().unwrap();
-        if ctrl {
-            match k as u8 {
-                b'A' => {
-                    e.resize(R::new(0, 0, e.source.w, e.source.h))?;
-                    self.paint()?;
-                    return Ok(true);
-                }
-                b'C' => cmd = if shift { NOTES } else { COPY },
-                b'S' => cmd = if shift { SAVE_AS } else { SAVE },
-                b'O' => cmd = OPEN,
-                b'V' => cmd = PASTE,
-                b'X' => cmd = CANCEL,
-                b'P' => cmd = PRINT,
-                b'D' => cmd = UPLOAD,
-                b'E' => cmd = PHOTOPEA,
-                b'Z' => cmd = if shift { REDO } else { UNDO },
-                b'Y' => cmd = REDO,
-                b'0' => cmd = FIT,
-                b'1' => cmd = SCALE,
-                _ => (),
-            }
-        } else if k == VK_DELETE {
-            cmd = REMOVE
-        } else if k == VK_RETURN {
+        if k == VK_RETURN {
             cmd = if e
                 .selected
                 .and_then(|i| e.doc.f.marks.get(i))
@@ -220,8 +203,6 @@ impl App {
             } else {
                 COPY
             }
-        } else if let Some(idx) = TOOLS.iter().position(|(_, key, _)| *key as u16 == k) {
-            cmd = TOOLS_START + idx as u32;
         }
         if e.region.any() && matches!(k, VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN) {
             let step = if ctrl { 10 } else { 1 };

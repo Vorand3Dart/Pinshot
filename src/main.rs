@@ -5,6 +5,7 @@ mod damage;
 mod edge;
 mod files;
 mod graphics;
+mod hotkeys;
 mod input;
 mod model;
 mod preview;
@@ -181,8 +182,7 @@ struct App {
     edit: HWND,
     font: HFONT,
     tray: NOTIFYICONDATAW,
-    hot: String,
-    hot_ids: Vec<i32>,
+    active: hotkeys::Active,
     editor: Option<Editor>,
     layout: Layout,
     preview: preview::Preview,
@@ -206,9 +206,7 @@ impl Drop for App {
     fn drop(&mut self) {
         unsafe {
             Shell_NotifyIconW(NIM_DELETE, &self.tray);
-            for &id in &self.hot_ids {
-                UnregisterHotKey(self.hwnd, id);
-            }
+            self.active.unregister(self.hwnd);
             RemovePropW(self.hwnd, wide(PRIMARY).as_ptr());
             DestroyWindow(self.hwnd);
             DeleteObject(self.font);
@@ -288,23 +286,8 @@ impl App {
         );
         SendMessageW(edit, WM_SETFONT, font as usize, 0);
         SendMessageW(edit, EM_SETLIMITTEXT, 4000, 0);
-        let mut hot_ids = vec![];
-        let mut hot = "Левый клик в трее".to_string();
-        if RegisterHotKey(hwnd, 1, MOD_NOREPEAT, VK_SNAPSHOT as u32) != 0 {
-            hot_ids.push(1);
-            hot = "Print Screen".into();
-            SetPropW(
-                hwnd,
-                wide(PRIMARY).as_ptr(),
-                std::ptr::dangling_mut::<c_void>(),
-            );
-        }
-        if RegisterHotKey(hwnd, 2, MOD_NOREPEAT | MOD_CONTROL | MOD_SHIFT, b'2' as u32) != 0 {
-            if hot_ids.is_empty() {
-                hot = "Ctrl + Shift + 2".into()
-            }
-            hot_ids.push(2);
-        }
+        let prefs = settings::Preferences::load();
+        let active = hotkeys::Active::start(hwnd, &prefs.keys);
         let mut tray = NOTIFYICONDATAW {
             cbSize: size_of::<NOTIFYICONDATAW>() as u32,
             hWnd: hwnd,
@@ -314,15 +297,13 @@ impl App {
             hIcon: icon,
             ..Default::default()
         };
-        fill(&mut tray.szTip, &format!("Pinshot  ·  {hot}"));
-        let prefs = settings::Preferences::load();
+        fill(&mut tray.szTip, &format!("Pinshot  ·  {}", active.title()));
         Ok(Self {
             hwnd,
             edit,
             font,
             tray,
-            hot,
-            hot_ids,
+            active,
             editor: None,
             layout: Layout::default(),
             preview: preview::Preview::default(),
@@ -395,6 +376,7 @@ impl App {
             e.color = self.last_color;
             e.width = self.last_width;
             e.legend = self.prefs.inline;
+            e.keys = self.prefs.keys.clone();
             self.editor = Some(e);
             self.area = area;
             self.cursor = mouse() - area.origin();
@@ -562,7 +544,12 @@ impl App {
                     menu,
                     if id == 0 { MF_SEPARATOR } else { MF_STRING },
                     id as usize,
-                    wide(title).as_ptr(),
+                    wide(&if self.editor.is_some() {
+                        self.prefs.keys.label(id, title, "\t")
+                    } else {
+                        title.to_owned()
+                    })
+                    .as_ptr(),
                 );
             }
             let p = mouse();
@@ -583,14 +570,15 @@ impl App {
     }
     fn tray_menu(&mut self) -> Res {
         let id = self.menu(&[
-            (ui::NEW, &format!("Сделать снимок\t{}", self.hot)),
+            (ui::NEW, &format!("Сделать снимок\t{}", self.active.title())),
             (ui::DELAY, "Снимок через 3 секунды"),
             (ui::PASTE, "Из буфера обмена"),
             (ui::OPEN, "Открыть изображение или проект…"),
             (ui::FOLDER, "Папка снимков"),
             (0, ""),
             (ui::SETTINGS, "Настройки…"),
-            (ui::HELP, "Горячие клавиши"),
+            (ui::HOTKEYS, "Горячие клавиши…"),
+            (ui::HELP, "Справка"),
             (ui::QUIT, "Выйти из Pinshot"),
         ]);
         self.command(id)
@@ -637,7 +625,11 @@ unsafe fn run() -> Result<i32, String> {
     }
     let mut app = App::new()?;
     if test {
-        return Ok(if app.hot_ids.contains(&1) { 0 } else { 2 });
+        return Ok(if app.active.primary(&app.prefs.keys) {
+            0
+        } else {
+            2
+        });
     }
     if app.tray.hIcon.is_null() || Shell_NotifyIconW(NIM_ADD, &app.tray) == 0 {
         return Err("Не удалось добавить значок в трей.".into());
@@ -648,7 +640,7 @@ unsafe fn run() -> Result<i32, String> {
     } else if !silent && app.prefs.welcome {
         app.notify(&format!(
             "Снимок — {}. Выделите область и нажмите на место для комментария.",
-            app.hot
+            app.active.title()
         ));
     }
     let mut msg = MSG::default();

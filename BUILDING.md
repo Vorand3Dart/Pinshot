@@ -9,7 +9,7 @@ cargo test --release --locked -- --test-threads=1
 cargo build --release --locked
 ```
 
-The executable is `target\release\pinshot.exe`. Use `--tray` for a quiet start. A second quiet launch exits. `--test-hotkey` checks Print Screen registration without capturing a screenshot (0 registered, 2 unavailable, 1 initialization error).
+The executable is `target\release\pinshot.exe`. Use `--tray` for a quiet start. A second quiet launch exits. `--test-hotkey` checks the configured primary capture shortcut (Print Screen by default) without capturing a screenshot (0 registered, 2 disabled or unavailable, 1 initialization error).
 
 ### Tests
 
@@ -17,7 +17,7 @@ The executable is `target\release\pinshot.exe`. Use `--tray` for a quiet start. 
 cargo test --release --locked -- --include-ignored --nocapture --test-threads=1
 ```
 
-The extra tests measure frame times and encoding. The Win32 test creates its own non-interactive window station, desktop and clipboard in a child process. It refuses to run on a visible station. It needs permission to create a private station. Tests use the synthetic fixture `tests/sample.png`. They do not send screenshots to the network or a physical printer. Rendered examples go to `artifacts\rust`.
+The extra tests measure frame times and encoding. The Win32 test creates its own non-interactive window station, desktop and clipboard in a child process. It refuses to run on a visible station. It needs permission to create a private station. The dialog and editor tests use this station. A simulated registrar tests shortcut conflicts and rollback because Windows requires an interactive station to register system-wide hotkeys. Tests use the synthetic fixture `tests/sample.png`. They do not send screenshots to the network or a physical printer. Rendered examples go to `artifacts\rust`.
 
 ### Packaging
 
