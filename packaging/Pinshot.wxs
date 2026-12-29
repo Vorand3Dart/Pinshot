@@ -1,0 +1,45 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Pinshot" Manufacturer="Vorand3Dart" Version="$(var.Version)" Language="1033"
+           UpgradeCode="01EF3C57-066E-41A8-B6B6-947DB538DEFA" Scope="perUser" InstallerVersion="500">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Pinshot is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="Pinshot.ico" SourceFile="$(var.Root)\src\Pinshot.ico" />
+    <Property Id="ARPPRODUCTICON" Value="Pinshot.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Vorand3Dart/Pinshot" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/Vorand3Dart/Pinshot/issues" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLROOT" Name="Pinshot">
+          <Directory Id="BINDIR" Name="bin">
+            <Component Id="AppFiles" Guid="BC3E3A89-9DAD-4630-BBB1-9B05C66F3728">
+              <File Id="PinshotExe" Source="$(var.Root)\target\release\pinshot.exe" Name="Pinshot.exe">
+                <Shortcut Id="LocalShortcut" Name="Pinshot" Directory="INSTALLROOT" WorkingDirectory="BINDIR" Advertise="no" Description="Pinshot" Icon="Pinshot.ico" />
+              </File>
+              <File Id="License" Source="$(var.Root)\LICENSE" Name="LICENSE.txt" />
+              <File Id="Notices" Source="$(var.Root)\THIRD-PARTY-NOTICES.txt" />
+              <RegistryValue Root="HKCU" Key="Software\Pinshot" Name="InstalledVersion" Value="$(var.Version)" Type="string" KeyPath="yes" />
+              <RemoveFolder Id="RemoveRoot" Directory="INSTALLROOT" On="uninstall" />
+              <RemoveFolder Id="RemoveBin" Directory="BINDIR" On="uninstall" />
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="Application" Title="Pinshot" Level="1">
+      <ComponentRef Id="AppFiles" />
+    </Feature>
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch Pinshot" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#PinshotExe]" />
+    <CustomAction Id="LaunchPinshot" BinaryRef="Wix4UtilCA_X64" DllEntry="WixShellExec" Impersonate="yes" />
+    <CustomAction Id="RemoveOwnStartup" FileRef="PinshotExe" ExeCommand="--unregister-startup" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="RemoveOwnStartup" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchPinshot" Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+  </Package>
+</Wix>

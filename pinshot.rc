@@ -1,0 +1,50 @@
+101 ICON "src/Pinshot.ico"
+1 24 "src/app.manifest"
+
+1 VERSIONINFO
+FILEVERSION PINSHOT_VERSION
+PRODUCTVERSION PINSHOT_VERSION
+FILEOS 0x00040004
+FILETYPE 0x00000001
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "Pinshot"
+            VALUE "FileVersion", PINSHOT_VERSION_TEXT
+            VALUE "InternalName", "Pinshot"
+            VALUE "OriginalFilename", "Pinshot.exe"
+            VALUE "ProductName", "Pinshot"
+            VALUE "ProductVersion", PINSHOT_VERSION_TEXT
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END
+#pragma code_page(65001)
+#include <windows.h>
+
+202 DIALOGEX 0, 0, 295, 212
+STYLE DS_SETFONT | DS_CENTER | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Pinshot  ·  Настройки"
+FONT 9, "Segoe UI"
+BEGIN
+    ICON 101, -1, 12, 10, 20, 20
+    LTEXT "", 210, 41, 10, 239, 11
+    LTEXT "", 211, 41, 22, 239, 11
+    CONTROL "Запускать при входе в Windows", 212, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 13, 43, 260, 13
+    CONTROL "Показывать подсказку при ручном запуске", 213, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 13, 61, 260, 13
+    CONTROL "Показывать текст выносок на снимке", 214, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 13, 79, 260, 13
+    CONTROL "Прокручивать снимок у края при рисовании стрелок и линий", 215, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 13, 97, 277, 13
+    LTEXT "Папка для снимков   ·   Ctrl + S", -1, 13, 121, 255, 12
+    EDITTEXT 216, 13, 135, 206, 16, ES_AUTOHSCROLL | ES_READONLY
+    PUSHBUTTON "Выбрать…", 217, 224, 134, 58, 18
+    PUSHBUTTON "По умолчанию", 218, 12, 156, 82, 15
+    CONTROL "", -1, "Static", SS_ETCHEDHORZ, 0, 177, 295, 1
+    PUSHBUTTON "GitHub", 219, 12, 185, 52, 18
+    DEFPUSHBUTTON "Сохранить", IDOK, 153, 185, 65, 18
+    PUSHBUTTON "Отмена", IDCANCEL, 223, 185, 60, 18
+END

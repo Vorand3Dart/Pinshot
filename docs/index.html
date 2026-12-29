@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pinshot — снимки экрана с комментариями</title>
+<meta name="description" content="Бесплатный скриншотер для Windows. Отмечайте детали, пишите комментарии и копируйте снимок или текст с координатами.">
+<meta property="og:title" content="Pinshot — снимки экрана с комментариями">
+<meta property="og:description" content="Привяжите комментарий к нужному пикселю. Windows x64 · Rust · MIT">
+<meta property="og:image" content="https://vorand3dart.github.io/Pinshot/feedback.png">
+<meta property="og:url" content="https://vorand3dart.github.io/Pinshot/">
+<link rel="icon" href="pinshot.ico">
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M4 5v6h6M4.3 10A8.2 8.2 0 1 1 5 16"/></symbol>
+<symbol id="move" viewBox="0 0 24 24"><path d="M2 12h20M12 2v20m-3-17 3-3 3 3m0 14-3 3-3-3M5 9l-3 3 3 3m14-6 3 3-3 3"/></symbol>
+</svg>
+<header class="wrap">
+<a href="#" class="brand"><img src="icon.png" width="36" height="36" alt="">Pinshot</a>
+<nav>
+<a href="#tour" data-en="How it works">Как работает</a>
+<a href="#install" data-en="Installation">Установка</a>
+<button id="language" aria-label="Switch to English">EN</button>
+<a class="github" href="https://github.com/Vorand3Dart/Pinshot">GitHub <svg><use href="#arrow"/></svg></a>
+</nav>
+</header>
+<main>
+<section class="wrap hero">
+<div class="intro">
+<div class="kicker"><span></span> WINDOWS x64 <i> / </i> v1.2.0</div>
+<h1 data-en="Pin a note to any pixel.">Комментарий прямо на снимке.</h1>
+<p data-en="Press Print Screen, point to a detail and type. Copy the image or send a list of comments with pixel coordinates.">Нажмите Print Screen, укажите на деталь и напишите, что изменить. Скопируйте снимок или отправьте список замечаний с координатами.</p>
+<div class="actions">
+<a class="primary" href="https://github.com/Vorand3Dart/Pinshot/releases/latest/download/Pinshot-x64.msi"><svg><use href="#download"/></svg><span data-en="Download for Windows">Скачать для Windows</span></a>
+<a class="zip" href="https://github.com/Vorand3Dart/Pinshot/releases/latest/download/Pinshot-x64.zip" data-en="Portable ZIP">ZIP без установки</a>
+</div>
+<small data-en="Free  ·  Open source  ·  Russian interface">Бесплатно  ·  Открытый код  ·  Русский интерфейс</small>
+</div>
+<figure>
+<div id="play" class="preview">
+<img src="sample.png" draggable="false" width="1200" height="774" alt="Тестовый сайт о путешествиях">
+<svg id="wire" aria-hidden="true"><line class="outline"/><line class="ink"/></svg>
+<button class="drag" id="pin" aria-label="Точка / Move pin" title="↔ ↕"></button>
+<div id="note"><button id="handle" class="drag" aria-label="Переместить поле / Move note">1</button><textarea rows="2" id="comment" aria-label="Текст / Comment" maxlength="240" spellcheck="false">Сдвинь кнопку ближе к описанию</textarea></div>
+</div>
+<figcaption><svg><use href="#move"/></svg><span data-en="Drag the pin and number. Edit the text.">Тяните за точку и номер. Текст можно менять.</span><button id="reset-demo" aria-label="Сбросить / Reset"><svg><use href="#reset"/></svg></button></figcaption>
+</figure>
+</section>
+<section id="tour"><div class="wrap">
+<div class="tour-head"><h2 data-en="From screenshot to feedback">Как поделиться замечаниями</h2>
+<div class="switch" role="group" aria-label="Примеры / Examples">
+<button aria-pressed="true" data-mode="edit" data-en="Editor">Редактор</button>
+<button aria-pressed="false" data-mode="image" data-en="Image">Снимок</button>
+<button aria-pressed="false" data-mode="text" data-en="Text">Текст</button>
+</div></div>
+<div class="tour-body">
+<div class="screen">
+<img src="editor.png" alt="Pinshot" width="1200" height="774" id="product" loading="lazy">
+<pre id="feedback" hidden></pre>
+</div>
+<div id="steps" aria-live="polite">
+<article data-step="edit">
+<div class="keys"><kbd>Print Screen</kbd><kbd>P</kbd></div>
+<h3 data-en="Point to a detail">Отметьте деталь</h3>
+<p data-en="Select an area, then click to place a pin. Move the point or drag the number while you type. Press Enter to finish.">Выделите область и поставьте точку одним кликом. Пока пишете, можно передвинуть точку или потянуть поле за номер. Нажмите Enter, чтобы закончить.</p>
+<p data-en="Drag the dimensions label to move the selection. Press C to select again.">Перетащите плашку с размерами, чтобы сдвинуть область. Нажмите C для нового выделения.</p>
+</article>
+<article data-step="image" hidden>
+<div class="keys"><kbd>Ctrl</kbd> + <kbd>C</kbd></div>
+<h3 data-en="Copy the image">Скопируйте снимок</h3>
+<p data-en="Paste it into a chat or an issue. The pins and notes stay on the image. Use Ctrl + S to save a PNG.">Вставьте снимок в чат или задачу. Точки, линии и комментарии останутся на изображении. Для сохранения в PNG нажмите Ctrl + S.</p>
+<p data-en="Save a .pinshot project to edit later. Projects keep the original pixels, even under a mask.">Чтобы вернуться к правкам, сохраните проект .pinshot. В нём остаются исходные пиксели, даже под маской.</p>
+</article>
+<article data-step="text" hidden>
+<div class="keys"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd></div>
+<h3 data-en="Send exact coordinates">Передайте координаты</h3>
+<p data-en="Paste the list into a bug report, ChatGPT or Claude. Each note includes its position in pixels and percentages from the top left.">Вставьте список в задачу, ChatGPT или Claude. Для каждой точки указано расстояние от левого верхнего угла в пикселях и процентах.</p>
+<p data-en="For both files at once, choose PNG and Markdown from the more menu.">Для двух файлов сразу выберите «Сохранить PNG и Markdown» в меню «…».</p>
+</article>
+</div></div>
+</div></section>
+<section id="install" class="wrap install"><h2 data-en="Getting started">С чего начать</h2>
+<div>
+<details open><summary data-en="Which download should I choose?">Какую версию скачать?</summary><p data-en="Run the MSI for a per-user installation, or extract the ZIP and open Pinshot.exe. Both run on Windows x64. The interface is in Russian. Builds are unsigned.">Запустите MSI для установки в свой профиль Windows или распакуйте ZIP и откройте Pinshot.exe. Обе версии для Windows x64 с русским интерфейсом. У сборок нет цифровой подписи.</p><a href="https://github.com/Vorand3Dart/Pinshot/releases/latest" data-en="Release and checksums ↗">Релиз и контрольные суммы ↗</a></details>
+<details><summary data-en="How do I enable startup?">Как включить автозапуск?</summary><p data-en="Right-click the tray icon, choose Настройки and check Запускать при входе в Windows. Save with Сохранить. If Print Screen is busy, try Ctrl + Shift + 2.">Щёлкните правой кнопкой по значку в трее, откройте «Настройки» и отметьте «Запускать при входе в Windows». Нажмите «Сохранить». Если Print Screen занят, попробуйте Ctrl + Shift + 2.</p></details>
+<details><summary data-en="Where do screenshots go?">Куда попадают снимки?</summary><p data-en="Capture, annotation, copy and save happen locally. Uploading to Litterbox requires confirmation. Anyone with the link can see the image during its requested one-hour lifetime.">Захват, разметка, копирование и сохранение выполняются на компьютере. Загрузка в Litterbox требует подтверждения. Запрашивается срок хранения в один час. Снимок доступен каждому, у кого есть ссылка.</p></details>
+<details><summary data-en="Can I change the code?">Можно дорабатывать Pinshot?</summary><p data-en="Yes. Pinshot is written in Rust and released under MIT. Keep the copyright and license notice in copies.">Да. Pinshot написан на Rust и опубликован под лицензией MIT. Сохраняйте текст лицензии и уведомление об авторских правах в копиях.</p><a href="https://github.com/Vorand3Dart/Pinshot" data-en="Source code ↗">Исходный код ↗</a></details>
+</div></section>
+</main>
+<footer class="wrap"><a class="brand" href="#"><img src="icon.png" width="28" height="28" alt="">Pinshot</a><span>© 2026 Vorand3Dart</span><a href="https://github.com/Vorand3Dart/Pinshot/issues" data-en="Report a bug ↗">Сообщить об ошибке ↗</a></footer>
+</body>
+</html>
